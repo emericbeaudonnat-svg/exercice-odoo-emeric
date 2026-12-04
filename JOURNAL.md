@@ -124,7 +124,7 @@ _1.9 > provoquer des accidents (volontairement) :
 - 1. Conflit :
   - Création de deux branches (<test-a> et <test-b>) qui modifient chacune la même dernière ligne de <README.md>
   - Retour sur <main> (<git switch main>), fusion de la première branche (<git merge test-a> -> OK), puis fusion de la seconde (<git merge test-b> -> déclenche CONFLICT in README.md)
-  - Résolution du conflit dans VS Code (suppression des marqueurs <<<<<<< / ======= / >>>>>>> et choix du contenu final), puis validation de la fusion (<git add README.md> puis <git commit -m "fix: resolution conflit fusion README">) et nettoyage des branches (<git branch -d test-a test-b>)
+  - Résolution du conflit dans VS Code (suppression des marqueurs <<<<<<< / ======= / >>>>>>> et choix du contenu final(a)), puis validation de la fusion (<git add README.md> puis <git commit -m "resolution conflit fusion README">) et nettoyage des branches (<git branch -d test-a test-b>)
 
 - 2. Mauvaise branche :
   - Commit effectué par erreur directement sur <main> au lieu d'une branche dédiée
