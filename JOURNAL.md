@@ -93,4 +93,9 @@ _1.6 > Création d'un fichier .gitignore oublié dans le point 1.2. Je met dedan
 _1.7 > branches: a. branches locales & distantes = <git branch -a>
                  b. créer une branche <git branch "nom-de-la-branche"> dans mon cas <git switch -c feature/readme> créer et basculer sur la branche
                  c. modifier README.md (me présenter en 3 lignes) & commiter (je rédige sur VScode & commit dans le terminal <git commit -m "déscription modif">)
-                 d. 
+                 d. J'ai executé <git push> et j'ai eu le message d'erreur "fatal" car la branche sur laquel j'ai voulus posser n'existe pas encore dans GitHub.
+                 -upstream est le lien de suivi permanent entre ma branche local et celle distante de GitHub
+                 -J'ai trouvé la commande pour créér la branche sur GitHub et pouvoir push vers cette derniere <git push -u origin feature/readme> push OK
+                 e. vérifié plus haut et effectivement les modifs n'étaient visible que sur la branche ou j'ai fait les modifs, le lien n'était pas encore créé
+
+_1.8 > Pull Request:                  
