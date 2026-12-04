@@ -90,12 +90,52 @@ _1.6 > Création d'un fichier .gitignore oublié dans le point 1.2. Je met dedan
 -Vérifier la visibilité côté Odoo 19 et l'état des conteneurs <docker ps && docker exec odoo19 ls -la /mnt/extra-addons/kerbi_product_extra>
 (Verification: Les deux conteneurs apparaissent en Up et ls -la liste .gitignore, JOURNAL.md, README.md et .git)
 
-_1.7 > branches: a. branches locales & distantes = <git branch -a>
-                 b. créer une branche <git branch "nom-de-la-branche"> dans mon cas <git switch -c feature/readme> créer et basculer sur la branche
-                 c. modifier README.md (me présenter en 3 lignes) & commiter (je rédige sur VScode & commit dans le terminal <git commit -m "déscription modif">)
-                 d. J'ai executé <git push> et j'ai eu le message d'erreur "fatal" car la branche sur laquel j'ai voulus posser n'existe pas encore dans GitHub.
-                 -upstream est le lien de suivi permanent entre ma branche local et celle distante de GitHub
-                 -J'ai trouvé la commande pour créér la branche sur GitHub et pouvoir push vers cette derniere <git push -u origin feature/readme> push OK
-                 e. vérifié plus haut et effectivement les modifs n'étaient visible que sur la branche ou j'ai fait les modifs, le lien n'était pas encore créé
+_1.7 > branches :
+- a. Lister les branches locales et distantes : <git branch -a>
+- b. Créer une branche <git branch "nom-de-la-branche"> ; dans mon cas <git switch -c feature/readme> pour créer et basculer directement sur la branche
+- c. Modifier <README.md> (me présenter en 3 lignes) et commiter (rédaction dans VS Code puis <git add README.md> et <git commit -m "description modif"> dans le terminal)
+- d. Exécution de <git push> -> message d'erreur "fatal" car la branche n'existe pas encore sur GitHub
+  - <upstream> est le lien de suivi permanent entre ma branche locale et sa branche distante sur GitHub
+  - Commande pour créer la branche sur GitHub et lier les deux : <git push -u origin feature/readme> -> push OK
+- e. Vérification en revenant sur <main> (<git switch main>) puis sur <feature/readme> (<git switch feature/readme>) : les modifs ne sont visibles que sur la branche où elles ont été commitées, car chaque branche pointe vers son propre historique de commits (tant qu'on n'a pas fusionné <feature/readme> dans <main>, le dossier de travail affiche uniquement l'état de la branche active)
 
-_1.8 > Pull Request:                  
+_1.8 > Pull Request: description de PR utile (quoi, pourquoi, comment tester):
+- <QUOI> : ajout d'une présentation en 3 lignes dans <README.md> sur la branche <feature/readme>
+- <POURQUOI> : respecter l'étape 1.7c de l'exercice tout en isolant la modification de la branche <main>
+- <Comment tester> :
+  - Vérifier la branche active avec <git branch> (<* feature/readme>)
+  - Consulter les lignes ajoutées dans <README.md> ou via <git diff main..feature/readme>
+  - Revenir sur <main> avec <git switch main> et vérifier que la présentation n'y est pas encore avant fusion
+
+- types de fusion: 
+- <Merge Commit> : crée un nouveau commit spécial reliant les deux branches (historique parallèle conservé)
+  - (+) Préserve l'historique complet et réel + contexte intact (début/fin de branche visibles)
+  - (-) Historique vite illisible ("plat de nouilles") + multiplie les petits commits inutiles ("fix typo")
+
+- <Squash> : combine tous les commits de la branche en un seul commit unique ajouté sur la branche cible
+  - (+) Historique de main extrêmement propre + facile à annuler (<git revert>)
+  - (-) Perte du détail chronologique des étapes + perd les auteurs d'origine si plusieurs devs
+
+- <Rebase> : déplace la base de la branche pour rejouer ses commits un par un tout en haut de la branche cible
+  - (+) Historique parfaitement linéaire (une seule ligne droite) + aucun commit de fusion parasite
+  - (-) Réécrit l'historique (interdit sur les branches partagées) + conflits à régler commit par commit
+
+_1.9 > provoquer des accidents (volontairement) :
+- 1. Conflit :
+  - Création de deux branches (<test-a> et <test-b>) qui modifient chacune la même dernière ligne de <README.md>
+  - Retour sur <main> (<git switch main>), fusion de la première branche (<git merge test-a> -> OK), puis fusion de la seconde (<git merge test-b> -> déclenche CONFLICT in README.md)
+  - Résolution du conflit dans VS Code (suppression des marqueurs <<<<<<< / ======= / >>>>>>> et choix du contenu final), puis validation de la fusion (<git add README.md> puis <git commit -m "fix: resolution conflit fusion README">) et nettoyage des branches (<git branch -d test-a test-b>)
+
+- 2. Mauvaise branche :
+  - Commit effectué par erreur directement sur <main> au lieu d'une branche dédiée
+  - Création d'une nouvelle branche à cet endroit exact pour sauvegarder le commit (<git branch feature/sauvetage>), annulation du commit sur <main> (<git reset --hard HEAD~1>), puis bascule sur la nouvelle branche (<git switch feature/sauvetage>) où le travail est intact
+
+- 3. Message raté :
+  - Correction du message du dernier commit local avant un push avec <git commit --amend -m "nouveau message propre">
+  - Pourquoi on évite <--amend> après un <git push> : cela réécrit l'historique en créant un nouveau commit avec un identifiant (hash) différent, ce qui fait diverger le dépôt local et GitHub (obligeant à forcer avec <--force> et risquant de casser le travail des collègues)
+
+- Bonus :
+  - Mettre du travail en cours de côté sans commiter : <git stash> (pour ranger) et <git stash pop> (pour le récupérer)
+  - Afficher l'historique sous forme de graphe : <git log --oneline --graph --all>
+  - Annuler un commit déjà poussé proprement sans réécrire l'historique : <git revert HEAD>
+
