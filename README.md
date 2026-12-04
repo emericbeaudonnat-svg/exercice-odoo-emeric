@@ -53,4 +53,4 @@ Le fichier `docker-compose.yml` fait tourner deux conteneurs qui discutent ensem
 - **Aller dans mon dépôt Git :** `cd ~/projet/git-odoo-docker/addons/kerbi_product_extra`[cite: 18]
 - **Sauvegarder une modif (index $\rightarrow$ commit $\rightarrow$ GitHub) :** `git add <fichier>` puis `git commit -m "message"` puis `git push`
 
-Présentation: Je suis en stage chez Ker-bi, j'apprend le fonctionnement de docker, Git, et odoo
+Présentation: Je suis en stage chez Ker-bi, j'apprend le fonctionnement de docker, Git, et odooModification branche A
