@@ -40,3 +40,6 @@ Git prend une photo du fichier au moment exact du git add. Si tu le modifies ens
   - Consulter l'historique des commits avec auteur et email <git log -n 2> (ou en résumé <git log --oneline -n 10>)
 - Séparation entre README.md (présentation du projet) et JOURNAL.md (suivi des étapes) : déplacement des notes de README.md à JOURNAL.md suivi de <git add README.md JOURNAL.md> (ajout dans l'index Git "Staging Area")
 - Validation du commit avec commentaire <git commit -m "ajout JOURNAL.md"> et envoi sur GitHub <git push>
+
+_1.6 > Création d'un fichier .gitignore oublié dans le point 1.2. Je met dedans pour l'instant: __pycache__/ & .env & .vscode (lourdeur dépot, infos sensbibles, fichiers de configuration de l'IDE)
+- 
