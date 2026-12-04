@@ -89,3 +89,8 @@ _1.6 > Création d'un fichier .gitignore oublié dans le point 1.2. Je met dedan
 -Vérifier l'état Git et la liaison distante <git status && git remote -v && git log -n 3 --oneline>
 -Vérifier la visibilité côté Odoo 19 et l'état des conteneurs <docker ps && docker exec odoo19 ls -la /mnt/extra-addons/kerbi_product_extra>
 (Verification: Les deux conteneurs apparaissent en Up et ls -la liste .gitignore, JOURNAL.md, README.md et .git)
+
+_1.7 > branches: a. branches locales & distantes = <git branch -a>
+                 b. créer une branche <git branch "nom-de-la-branche"> dans mon cas <git switch -c feature/readme> créer et basculer sur la branche
+                 c. modifier README.md (me présenter en 3 lignes) & commiter (je rédige sur VScode & commit dans le terminal <git commit -m "déscription modif">)
+                 d. 
