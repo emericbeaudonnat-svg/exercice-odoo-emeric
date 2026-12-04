@@ -1,12 +1,14 @@
 **à chaque mofif dans mon journal il faut dabord indexer (staging area) <git add JOURNAL.md> puis valider dans l'historique Git <git commit -m "message court"> et si je veut que la modif soit éffective sur GitHub <git push>
 
+_1.1 > 
+
 _1.2 > -Ajout de mon prénom sur mon dépôt. Settings/General/Repository name
 -.gitignore indique à Git quels fichiers et dossiers ignorer et ne pas les envoyer sur GitHub.
 On ne versionne jamais: secrets & mots de passes les dépendances installées, les fichiers générés automatiquement, les configurations locales ni les fichiers temporaires ou systèmes. 
 
 _1.3 > J'ai choisi l'authentification par clé SSH plutôt que par jeton HTTPS, car elle offre une sécurité plus haute et elle s'intègre nativement dans mon environnement WSL Ubuntu et VS Code.(j'avoue je l'avais déja fait ...)
 cheminement>
--Trouver les infos de ma clé SSH sur UBUNTU <ls -l/.ssh>
+-Trouver les infos de ma clé SSH sur UBUNTU <ls -la ~/.ssh>
 -Afficher l'empreint de ma clé publique <cat ~/.ssh/id_ed25519.pub> ( Remplacez d_ed25519.pub par le nom de votre clé si elle est différente)
 -Vérifier si votre clé SSH fonctionne avec Git <ssh -T git@github.com>
 -Si tout est ok on recois un message type "Hi username! You've successfully authenticated"
