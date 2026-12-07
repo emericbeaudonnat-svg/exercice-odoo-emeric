@@ -139,3 +139,28 @@ _1.9 > provoquer des accidents (volontairement) :
   - Afficher l'historique sous forme de graphe : <git log --oneline --graph --all>
   - Annuler un commit déjà poussé proprement sans réécrire l'historique : <git revert HEAD>
 
+
+_2.0 > explorer avant de coder :
+- a. Conteneurs actifs et lecture des journaux (logs) :
+  - Lister les conteneurs actifs et leurs ports <docker ps> -> deux conteneurs tournent : `odoo19` (ports `127.0.0.1:8089->8069/tcp`, `127.0.0.1:8070->8072/tcp`) et `pg15_shared` (`5432/tcp`)
+  - Lire les logs via Compose <docker compose logs --tail=50 odoo19> (ou en direct via Docker <docker logs -f odoo19> et <docker logs -f pg15_shared>)
+  - Incident observé : <docker compose logs web> et <docker compose logs pg15_shared> renvoient `no such service` car Compose attend le nom du service défini dans `docker-compose.yml` et non le nom du conteneur affiché par `docker ps`
+  -Commande logs coté db rèctifié : <docker compose logs --tail=50 db>
+- b. Configuration Odoo et option `addons_path` :
+  - Vérifier la configuration dans le conteneur <docker exec odoo19 cat /etc/odoo/odoo.conf> (et en local dans `config/odoo.conf`)
+  - Les logs au démarrage indiquent le fichier actif `/etc/odoo/odoo.conf` et les chemins chargés (`addons_path`) : `/usr/lib/python3/dist-packages/odoo/addons`, `/var/lib/odoo/.local/share/Odoo/addons/19.0`, `/usr/lib/python3/dist-packages/addons`
+  - Point de vigilance repéré dans les logs : `WARNING odoo.tools.config: option addons_path, invalid addons directory '/mnt/extra-addons', skipped` (il faudra vérifier le montage/chemin du volume dans `docker-compose.yml` et `odoo.conf` avant l'étape 2.3)
+- c. Code source d'Odoo et modèle `product.template` :
+  - Le code source des modules natifs d'Odoo se trouve dans le conteneur sous `/usr/lib/python3/dist-packages/odoo/addons/`
+  - Localiser le fichier définissant `default_code` dans le module `product` <docker exec odoo19 grep -rn "default_code" /usr/lib/python3/dist-packages/odoo/addons/product/models/> -> trouvé dans `/usr/lib/python3/dist-packages/odoo/addons/product/models/product_template.py`
+  - Lire la définition du champ <docker exec odoo19 grep -n -A 5 "default_code =" /usr/lib/python3/dist-packages/odoo/addons/product/models/product_template.py> (`default_code = fields.Char('Internal Reference', ...)` sur le modèle `_name = "product.template"`)
+
+_2.1 > une base de données de test :
+- Création d'une base dédiée aux tests via le gestionnaire de bases d'Odoo (`http://localhost:8089/web/database/manager`) pour ne jamais expérimenter sur une base existante
+- Activation du mode développeur (Paramètres -> Activer le mode développeur)
+- Installation de l'application `Inventaire` (ou `Ventes`) pour accéder au menu Produits
+- Validation : création d'un produit de test depuis l'interface Odoo
+- Vérification préalable des bases dans PostgreSQL <docker exec -it pg15_shared psql -U odoo -l> -> aucune base Odoo présente (`postgres`, `template0`, `template1`)
+  - Création de la base `kerbi_test` (en français, pays France) depuis l'écran d'initialisation (`localhost:8089/web/database/selector`), en notant le Master Password affiché
+  - Activation du mode développeur (icône de bug visible dans la barre supérieure) et installation de l'application `Inventaire`
+  - Création et enregistrement de `Produit Test` (via *Inventaire -> Produits -> Produits -> Nouveau*, puis clic sur l'icône d'enregistrement nuage/flèche) ; le champ `Référence` (libellé français de `default_code`) est bien visible sur la fiche produit
