@@ -165,8 +165,13 @@ _2.1 > une base de données de test :
   - Activation du mode développeur (icône de bug visible dans la barre supérieure) et installation de l'application `Inventaire`
   - Création et enregistrement de `Produit Test` (via *Inventaire -> Produits -> Produits -> Nouveau*, puis clic sur l'icône d'enregistrement nuage/flèche) ; le champ `Référence` (libellé français de `default_code`) est bien visible sur la fiche produit
 
-  _2.2 > Création du squelette du module kerbi_product_extra sur la branche feature/etape-2-2 :
+_2.2 > Création du squelette du module kerbi_product_extra sur la branche feature/etape-2-2 :
 - __init__.py (point d'entrée Python du module)
 - __manifest__.py (métadonnées Odoo 19 et dépendance product)
 - models/__init__.py et dossier views/ (arborescence prête pour la suite)
 
+_2.3 > Détection et installation du module kerbi_product_extra sur la base kerbi_test :
+- Vérification de la visibilité du module via le montage Docker et l'addons_path d'Odoo
+- Redémarrage du conteneur odoo19 et connexion à l'interface sur localhost:8089
+- Mise à jour de la liste des applications en mode développeur et suppression du filtre Applications dans la barre de recherche
+- Activation/installation de Ker-bi Product Extra (kerbi_product_extra) sans erreur : le module est bien affiché comme installé
