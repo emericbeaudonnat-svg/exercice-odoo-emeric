@@ -175,3 +175,10 @@ _2.3 > Détection et installation du module kerbi_product_extra sur la base kerb
 - Redémarrage du conteneur odoo19 et connexion à l'interface sur localhost:8089
 - Mise à jour de la liste des applications en mode développeur et suppression du filtre Applications dans la barre de recherche
 - Activation/installation de Ker-bi Product Extra (kerbi_product_extra) sans erreur : le module est bien affiché comme installé
+
+_2.4 > Ajout du champ Code de rangement (x_storage_code) sur les produits :
+- Création de models/product_template.py pour ajouter le champ texte court x_storage_code sur product.template, puis import dans models/__init__.py
+- Redémarrage du conteneur odoo19 et mise à jour du module kerbi_product_extra pour appliquer le changement en base
+- Question a (product.template ou product.product) : j'ai pris product.template parce qu'un code de rangement correspond à l'article en général (son emplacement), pas à chaque déclinaison/variante ; product.product, c'est pour les variantes précises qui héritent du modèle principal
+- Question b (préfixer le nom technique) : mettre un préfixe (comme x_) évite qu'un autre module ou Odoo lui-même ait déjà un champ avec le même nom et écrase ou fasse planter le truc, et ça permet de repérer tout de suite que c'est un champ maison
+- Vérification : le champ x_storage_code (type caractère, bien enregistré) apparaît bien sur product.template dans Odoo et dans la base
