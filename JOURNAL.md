@@ -164,3 +164,9 @@ _2.1 > une base de données de test :
   - Création de la base `kerbi_test` (en français, pays France) depuis l'écran d'initialisation (`localhost:8089/web/database/selector`), en notant le Master Password affiché
   - Activation du mode développeur (icône de bug visible dans la barre supérieure) et installation de l'application `Inventaire`
   - Création et enregistrement de `Produit Test` (via *Inventaire -> Produits -> Produits -> Nouveau*, puis clic sur l'icône d'enregistrement nuage/flèche) ; le champ `Référence` (libellé français de `default_code`) est bien visible sur la fiche produit
+
+  _2.2 > Création du squelette du module kerbi_product_extra sur la branche feature/etape-2-2 :
+- __init__.py (point d'entrée Python du module)
+- __manifest__.py (métadonnées Odoo 19 et dépendance product)
+- models/__init__.py et dossier views/ (arborescence prête pour la suite)
+
