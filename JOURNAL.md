@@ -198,3 +198,16 @@ _2.5 > Affichage du champ Code de rangement (x_storage_code) sur la fiche produi
 - Vérification : saisie d'une valeur dans `Code de rangement` sur `Produit Test`, sauvegarde puis rechargement de la page (<F5>) -> la valeur est bien conservée en base
 - Sauvegarde Git : <git add views/product_template_views.xml __manifest__.py JOURNAL.md> puis <git commit -m "feat(views): affichage du code de rangement sur la fiche produit">
 
+_2.6 > Mettre à jour le module en ligne de commande (sans cliquer dans Apps) :
+- Création d'une branche dédiée pour isoler cette étape <git switch -c feature/cli-update>
+- Modification du libellé du champ `x_storage_code` dans <models/product_template.py> (`string="Code d'emplacement"`) et sauvegarde dans VS Code
+- Incidents observés et résolus :
+  - Point de vigilance 1 (conflit de ports) : le serveur Odoo principal tourne déjà dans `odoo19` sur les ports `8069` et `8072` -> si on lance une seconde commande `odoo` sans précaution, elle plante avec `Address already in use` -> ajout des options <--stop-after-init> (arrête le processus juste après la mise à jour) et <--no-http> (n'ouvre pas de port web)
+  - Blocage 2 (erreur de connexion à PostgreSQL) : l'exécution de <docker exec -it odoo19 odoo -c /etc/odoo/odoo.conf -d kerbi_test -u kerbi_product_extra --stop-after-init --no-http> a planté avec `psycopg2.OperationalError: connection to server on socket "/var/run/postgresql/.s.PGSQL.5432" failed` et `database: default@default:default`
+  - Cause et solution : dans Docker, PostgreSQL tourne dans un conteneur séparé (`db` / `pg15_shared`) et les identifiants ne sont pas écrits en dur dans `odoo.conf` (ils passent par des variables d'environnement au démarrage) -> vérification avec <docker exec odoo19 env | grep -E "HOST|USER|PASSWORD|PG"> puis ajout explicite de <--db_host=db --db_port=5432 -r odoo -w odoo> dans la commande
+- Commande complète validée : <docker exec -it odoo19 odoo -c /etc/odoo/odoo.conf --db_host=db --db_port=5432 -r odoo -w odoo -d kerbi_test -u kerbi_product_extra --stop-after-init --no-http> suivie de <docker restart odoo19> pour que le serveur web actif recharge le nouveau libellé
+- Comparaison CLI vs Interface (*Apps -> Mettre à niveau*) :
+  - Interface web : pratique pour un test rapide à la souris, mais plus lent et oblige quand même à faire <docker restart odoo19> dès qu'on touche à un fichier Python
+  - Ligne de commande (CLI) : beaucoup plus rapide en développement, automatisable et affiche directement les logs/erreurs dans le terminal
+- Vérification : rechargement (<F5>) de `Produit Test` sur `http://localhost:8089` -> le champ affiche bien le nouveau libellé `Code d'emplacement`
+- Sauvegarde Git : <git add .> puis <git commit -m "feat(model): mise a jour du libelle du champ en ligne de commande"> et <git push -u origin feature/cli-update>
