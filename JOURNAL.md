@@ -211,3 +211,27 @@ _2.6 > Mettre à jour le module en ligne de commande (sans cliquer dans Apps) :
   - Ligne de commande (CLI) : beaucoup plus rapide en développement, automatisable et affiche directement les logs/erreurs dans le terminal
 - Vérification : rechargement (<F5>) de `Produit Test` sur `http://localhost:8089` -> le champ affiche bien le nouveau libellé `Code d'emplacement`
 - Sauvegarde Git : <git add .> puis <git commit -m "feat(model): mise a jour du libelle du champ en ligne de commande"> et <git push -u origin feature/cli-update>
+
+_2.7 > Casser pour comprendre (provoquer et analyser 4 erreurs classiques dans Odoo) :
+- Création de la branche <feature/break-to-learn> directement depuis <feature/cli-update> (sans repasser par <main>, sinon mes fichiers Python et XML auraient disparu)
+- Méthode de test utilisée : modification dans VS Code (<Ctrl + S>), déclenchement via <docker restart odoo19> (pour le Python) ou *Apps -> Mettre à niveau* (pour le XML), puis lecture des erreurs avec <docker logs --tail=25 odoo19>
+- Erreur 1 — Faute de syntaxe Python dans <models/product_template.py> :
+  - Ce que j'ai cassé : suppression de la parenthèse fermante `)` à la fin de `x_storage_code = fields.Char(string="Code d'emplacement"`
+  - Incident observé au début : juste après <docker restart odoo19>, aucune erreur n'apparaissait dans les logs car Odoo utilise le chargement différé (*lazy loading* : il ne lit pas le code Python de `kerbi_test` tant que personne n'ouvre une page dans le navigateur) -> il a fallu faire <F5> sur `http://localhost:8089` pour déclencher l'erreur 500
+  - Phrase clé dans les logs : `SyntaxError` avec le chemin exact `/mnt/extra-addons/kerbi_product_extra/models/product_template.py` et le numéro de ligne
+  - Correction : remise de la parenthèse `)`, sauvegarde, <docker restart odoo19> et <F5> -> le site refonctionne
+- Erreur 2 — XML mal formé dans <views/product_template_views.xml> :
+  - Ce que j'ai cassé : suppression du `/` final de `<field name="x_storage_code"/>` (balise ouverte jamais fermée)
+  - Phrase clé dans les logs (après clic sur *Mettre à niveau*) : `lxml.etree.XMLSyntaxError: Opening and ending tag mismatch` en pointant vers `views/product_template_views.xml`
+  - Correction : remise du `/` dans `<field name="x_storage_code"/>`, sauvegarde et nouveau clic sur *Mettre à niveau* -> la mise à jour repasse
+- Erreur 3 — XPath introuvable dans <views/product_template_views.xml> :
+  - Ce que j'ai cassé : remplacement de `default_code` par `champ_inexistant` dans `<xpath expr="//field[@name='champ_inexistant']" position="after">`
+  - Phrase clé dans les logs : le XML est bien écrit, mais Odoo bloque avec `Element '<xpath ...>' cannot be located in parent view` (il ne trouve pas ce champ dans la vue parente)
+  - Correction : remise de `default_code`, sauvegarde et clic sur *Mettre à niveau* -> retour à la normale
+- Erreur 4 — Dépendance manquante dans <__manifest__.py> :
+  - Ce que j'ai cassé : remplacement temporaire de `ref="product.product_template_only_form_view"` par `ref="sale.view_order_form"` sur la ligne 6 de <views/product_template_views.xml> sans déclarer `'sale'` dans `'depends'`
+  - Incident observé au premier essai : une petite faute de guillemets sur la ligne 6 a d'abord déclenché `lxml.etree.XMLSyntaxError: attributes construct error, line 6` (Odoo vérifie toujours la syntaxe XML avant de chercher les IDs) -> après correction des guillemets, le vrai test a bien déclenché l'erreur attendue
+  - Phrase clé dans les logs : `ValueError: External ID not found in the system: sale.view_order_form` (encapsulée dans `odoo.tools.convert.ParseError: while parsing .../product_template_views.xml:3`) car Odoo ne connaît pas cette vue sans la dépendance `sale`
+  - Correction : remise de `ref="product.product_template_only_form_view"`, sauvegarde et clic sur *Mettre à niveau*
+- Vérification finale : ouverture de `Produit Test` sur `http://localhost:8089` -> le champ `Code d'emplacement` est toujours affiché et fonctionnel
+- Sauvegarde Git : <git add .> puis <git commit -m "docs(journal): tests et analyse des 4 erreurs classiques Odoo (etape 2.7)"> et <git push -u origin feature/break-to-learn>
