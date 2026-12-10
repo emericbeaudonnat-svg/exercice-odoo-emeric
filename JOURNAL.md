@@ -182,3 +182,19 @@ _2.4 > Ajout du champ Code de rangement (x_storage_code) sur les produits :
 - Question a (product.template ou product.product) : j'ai pris product.template parce qu'un code de rangement correspond à l'article en général (son emplacement), pas à chaque déclinaison/variante ; product.product, c'est pour les variantes précises qui héritent du modèle principal
 - Question b (préfixer le nom technique) : mettre un préfixe (comme x_) évite qu'un autre module ou Odoo lui-même ait déjà un champ avec le même nom et écrase ou fasse planter le truc, et ça permet de repérer tout de suite que c'est un champ maison
 - Vérification : le champ x_storage_code (type caractère, bien enregistré) apparaît bien sur product.template dans Odoo et dans la base
+
+_2.5 > Affichage du champ Code de rangement (x_storage_code) sur la fiche produit :
+- Travail sur la branche <feature/view-code> pour isoler l'ajout de la vue XML sans toucher à <main>
+- Repérage de la vue parente et du champ d'ancrage dans Odoo (mode développeur actif) :
+  - Ouverture de `Produit Test` (*Inventaire -> Produits -> Produits -> Produit Test*)
+  - Survol du champ `Référence` -> confirmation du nom technique <default_code> sur le modèle <product.template>
+  - Clic sur l'icône de bug -> *Modifier la vue : Formulaire* -> récupération de l'ID externe de la vue à hériter : <product.product_template_only_form_view>
+- Création de <views/product_template_views.xml> : héritage de <product.product_template_only_form_view> et utilisation de `<xpath expr="//field[@name='default_code']" position="after">` pour afficher <x_storage_code> juste après la référence interne
+- Déclaration du fichier XML dans la liste `'data'` de <__manifest__.py> (`'views/product_template_views.xml'`) pour qu'Odoo le charge
+- Incidents observés et résolus :
+  - Blocage 1 : impossible de retrouver les produits car j'étais resté bloqué dans le menu *Apps* -> retour au menu principal en haut à gauche puis ouverture de *Inventaire -> Produits*
+  - Blocage 2 : après avoir cliqué sur *Mettre à niveau* dans *Apps*, le champ n'apparaissait toujours pas (je me suis demandé s'il fallait faire <git add> et <git commit> pour qu'Odoo le voie)
+  - Cause et solution : Git ne sert qu'à sauvegarder l'historique (Odoo lit directement les fichiers du disque via le montage Docker), mais Odoo gardait l'ancien <__manifest__.py> en mémoire -> exécution de <docker restart odoo19> pour recharger le manifeste, puis nouveau clic sur *Mettre à niveau* dans *Apps* -> le champ est apparu
+- Vérification : saisie d'une valeur dans `Code de rangement` sur `Produit Test`, sauvegarde puis rechargement de la page (<F5>) -> la valeur est bien conservée en base
+- Sauvegarde Git : <git add views/product_template_views.xml __manifest__.py JOURNAL.md> puis <git commit -m "feat(views): affichage du code de rangement sur la fiche produit">
+

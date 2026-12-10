@@ -6,7 +6,9 @@
 'author': 'Emeric',
 'license': 'LGPL-3',
 'depends': ['product'],
-'data': [],
+'data': [
+    'views/product_template_views.xml',
+],
 'installable': True,
 'application': False,
 }
