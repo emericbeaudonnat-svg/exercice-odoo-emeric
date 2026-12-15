@@ -164,3 +164,74 @@ _2.1 > une base de données de test :
   - Création de la base `kerbi_test` (en français, pays France) depuis l'écran d'initialisation (`localhost:8089/web/database/selector`), en notant le Master Password affiché
   - Activation du mode développeur (icône de bug visible dans la barre supérieure) et installation de l'application `Inventaire`
   - Création et enregistrement de `Produit Test` (via *Inventaire -> Produits -> Produits -> Nouveau*, puis clic sur l'icône d'enregistrement nuage/flèche) ; le champ `Référence` (libellé français de `default_code`) est bien visible sur la fiche produit
+
+_2.2 > Création du squelette du module kerbi_product_extra sur la branche feature/etape-2-2 :
+- __init__.py (point d'entrée Python du module)
+- __manifest__.py (métadonnées Odoo 19 et dépendance product)
+- models/__init__.py et dossier views/ (arborescence prête pour la suite)
+
+_2.3 > Détection et installation du module kerbi_product_extra sur la base kerbi_test :
+- Vérification de la visibilité du module via le montage Docker et l'addons_path d'Odoo
+- Redémarrage du conteneur odoo19 et connexion à l'interface sur localhost:8089
+- Mise à jour de la liste des applications en mode développeur et suppression du filtre Applications dans la barre de recherche
+- Activation/installation de Ker-bi Product Extra (kerbi_product_extra) sans erreur : le module est bien affiché comme installé
+
+_2.4 > Ajout du champ Code de rangement (x_storage_code) sur les produits :
+- Création de models/product_template.py pour ajouter le champ texte court x_storage_code sur product.template, puis import dans models/__init__.py
+- Redémarrage du conteneur odoo19 et mise à jour du module kerbi_product_extra pour appliquer le changement en base
+- Question a (product.template ou product.product) : j'ai pris product.template parce qu'un code de rangement correspond à l'article en général (son emplacement), pas à chaque déclinaison/variante ; product.product, c'est pour les variantes précises qui héritent du modèle principal
+- Question b (préfixer le nom technique) : mettre un préfixe (comme x_) évite qu'un autre module ou Odoo lui-même ait déjà un champ avec le même nom et écrase ou fasse planter le truc, et ça permet de repérer tout de suite que c'est un champ maison
+- Vérification : le champ x_storage_code (type caractère, bien enregistré) apparaît bien sur product.template dans Odoo et dans la base
+
+_2.5 > Affichage du champ Code de rangement (x_storage_code) sur la fiche produit :
+- Travail sur la branche <feature/view-code> pour isoler l'ajout de la vue XML sans toucher à <main>
+- Repérage de la vue parente et du champ d'ancrage dans Odoo (mode développeur actif) :
+  - Ouverture de `Produit Test` (*Inventaire -> Produits -> Produits -> Produit Test*)
+  - Survol du champ `Référence` -> confirmation du nom technique <default_code> sur le modèle <product.template>
+  - Clic sur l'icône de bug -> *Modifier la vue : Formulaire* -> récupération de l'ID externe de la vue à hériter : <product.product_template_only_form_view>
+- Création de <views/product_template_views.xml> : héritage de <product.product_template_only_form_view> et utilisation de `<xpath expr="//field[@name='default_code']" position="after">` pour afficher <x_storage_code> juste après la référence interne
+- Déclaration du fichier XML dans la liste `'data'` de <__manifest__.py> (`'views/product_template_views.xml'`) pour qu'Odoo le charge
+- Incidents observés et résolus :
+  - Blocage 1 : impossible de retrouver les produits car j'étais resté bloqué dans le menu *Apps* -> retour au menu principal en haut à gauche puis ouverture de *Inventaire -> Produits*
+  - Blocage 2 : après avoir cliqué sur *Mettre à niveau* dans *Apps*, le champ n'apparaissait toujours pas (je me suis demandé s'il fallait faire <git add> et <git commit> pour qu'Odoo le voie)
+  - Cause et solution : Git ne sert qu'à sauvegarder l'historique (Odoo lit directement les fichiers du disque via le montage Docker), mais Odoo gardait l'ancien <__manifest__.py> en mémoire -> exécution de <docker restart odoo19> pour recharger le manifeste, puis nouveau clic sur *Mettre à niveau* dans *Apps* -> le champ est apparu
+- Vérification : saisie d'une valeur dans `Code de rangement` sur `Produit Test`, sauvegarde puis rechargement de la page (<F5>) -> la valeur est bien conservée en base
+- Sauvegarde Git : <git add views/product_template_views.xml __manifest__.py JOURNAL.md> puis <git commit -m "feat(views): affichage du code de rangement sur la fiche produit">
+
+_2.6 > Mettre à jour le module en ligne de commande (sans cliquer dans Apps) :
+- Création d'une branche dédiée pour isoler cette étape <git switch -c feature/cli-update>
+- Modification du libellé du champ `x_storage_code` dans <models/product_template.py> (`string="Code d'emplacement"`) et sauvegarde dans VS Code
+- Incidents observés et résolus :
+  - Point de vigilance 1 (conflit de ports) : le serveur Odoo principal tourne déjà dans `odoo19` sur les ports `8069` et `8072` -> si on lance une seconde commande `odoo` sans précaution, elle plante avec `Address already in use` -> ajout des options <--stop-after-init> (arrête le processus juste après la mise à jour) et <--no-http> (n'ouvre pas de port web)
+  - Blocage 2 (erreur de connexion à PostgreSQL) : l'exécution de <docker exec -it odoo19 odoo -c /etc/odoo/odoo.conf -d kerbi_test -u kerbi_product_extra --stop-after-init --no-http> a planté avec `psycopg2.OperationalError: connection to server on socket "/var/run/postgresql/.s.PGSQL.5432" failed` et `database: default@default:default`
+  - Cause et solution : dans Docker, PostgreSQL tourne dans un conteneur séparé (`db` / `pg15_shared`) et les identifiants ne sont pas écrits en dur dans `odoo.conf` (ils passent par des variables d'environnement au démarrage) -> vérification avec <docker exec odoo19 env | grep -E "HOST|USER|PASSWORD|PG"> puis ajout explicite de <--db_host=db --db_port=5432 -r odoo -w odoo> dans la commande
+- Commande complète validée : <docker exec -it odoo19 odoo -c /etc/odoo/odoo.conf --db_host=db --db_port=5432 -r odoo -w odoo -d kerbi_test -u kerbi_product_extra --stop-after-init --no-http> suivie de <docker restart odoo19> pour que le serveur web actif recharge le nouveau libellé
+- Comparaison CLI vs Interface (*Apps -> Mettre à niveau*) :
+  - Interface web : pratique pour un test rapide à la souris, mais plus lent et oblige quand même à faire <docker restart odoo19> dès qu'on touche à un fichier Python
+  - Ligne de commande (CLI) : beaucoup plus rapide en développement, automatisable et affiche directement les logs/erreurs dans le terminal
+- Vérification : rechargement (<F5>) de `Produit Test` sur `http://localhost:8089` -> le champ affiche bien le nouveau libellé `Code d'emplacement`
+- Sauvegarde Git : <git add .> puis <git commit -m "feat(model): mise a jour du libelle du champ en ligne de commande"> et <git push -u origin feature/cli-update>
+
+_2.7 > Casser pour comprendre (provoquer et analyser 4 erreurs classiques dans Odoo) :
+- Création de la branche <feature/break-to-learn> directement depuis <feature/cli-update> (sans repasser par <main>, sinon mes fichiers Python et XML auraient disparu)
+- Méthode de test utilisée : modification dans VS Code (<Ctrl + S>), déclenchement via <docker restart odoo19> (pour le Python) ou *Apps -> Mettre à niveau* (pour le XML), puis lecture des erreurs avec <docker logs --tail=25 odoo19>
+- Erreur 1 — Faute de syntaxe Python dans <models/product_template.py> :
+  - Ce que j'ai cassé : suppression de la parenthèse fermante `)` à la fin de `x_storage_code = fields.Char(string="Code d'emplacement"`
+  - Incident observé au début : juste après <docker restart odoo19>, aucune erreur n'apparaissait dans les logs car Odoo utilise le chargement différé (*lazy loading* : il ne lit pas le code Python de `kerbi_test` tant que personne n'ouvre une page dans le navigateur) -> il a fallu faire <F5> sur `http://localhost:8089` pour déclencher l'erreur 500
+  - Phrase clé dans les logs : `SyntaxError` avec le chemin exact `/mnt/extra-addons/kerbi_product_extra/models/product_template.py` et le numéro de ligne
+  - Correction : remise de la parenthèse `)`, sauvegarde, <docker restart odoo19> et <F5> -> le site refonctionne
+- Erreur 2 — XML mal formé dans <views/product_template_views.xml> :
+  - Ce que j'ai cassé : suppression du `/` final de `<field name="x_storage_code"/>` (balise ouverte jamais fermée)
+  - Phrase clé dans les logs (après clic sur *Mettre à niveau*) : `lxml.etree.XMLSyntaxError: Opening and ending tag mismatch` en pointant vers `views/product_template_views.xml`
+  - Correction : remise du `/` dans `<field name="x_storage_code"/>`, sauvegarde et nouveau clic sur *Mettre à niveau* -> la mise à jour repasse
+- Erreur 3 — XPath introuvable dans <views/product_template_views.xml> :
+  - Ce que j'ai cassé : remplacement de `default_code` par `champ_inexistant` dans `<xpath expr="//field[@name='champ_inexistant']" position="after">`
+  - Phrase clé dans les logs : le XML est bien écrit, mais Odoo bloque avec `Element '<xpath ...>' cannot be located in parent view` (il ne trouve pas ce champ dans la vue parente)
+  - Correction : remise de `default_code`, sauvegarde et clic sur *Mettre à niveau* -> retour à la normale
+- Erreur 4 — Dépendance manquante dans <__manifest__.py> :
+  - Ce que j'ai cassé : remplacement temporaire de `ref="product.product_template_only_form_view"` par `ref="sale.view_order_form"` sur la ligne 6 de <views/product_template_views.xml> sans déclarer `'sale'` dans `'depends'`
+  - Incident observé au premier essai : une petite faute de guillemets sur la ligne 6 a d'abord déclenché `lxml.etree.XMLSyntaxError: attributes construct error, line 6` (Odoo vérifie toujours la syntaxe XML avant de chercher les IDs) -> après correction des guillemets, le vrai test a bien déclenché l'erreur attendue
+  - Phrase clé dans les logs : `ValueError: External ID not found in the system: sale.view_order_form` (encapsulée dans `odoo.tools.convert.ParseError: while parsing .../product_template_views.xml:3`) car Odoo ne connaît pas cette vue sans la dépendance `sale`
+  - Correction : remise de `ref="product.product_template_only_form_view"`, sauvegarde et clic sur *Mettre à niveau*
+- Vérification finale : ouverture de `Produit Test` sur `http://localhost:8089` -> le champ `Code d'emplacement` est toujours affiché et fonctionnel
+- Sauvegarde Git : <git add .> puis <git commit -m "docs(journal): tests et analyse des 4 erreurs classiques Odoo (etape 2.7)"> et <git push -u origin feature/break-to-learn>
