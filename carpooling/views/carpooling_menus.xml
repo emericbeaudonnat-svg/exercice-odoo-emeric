@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <menuitem
+        id="root_menu"
+        name="Carpooling"
+        web_icon="carpooling,static/description/car-8316057_640.png"/>
+
+    <menuitem
+        id="carpooling_menu"
+        name="Carpools and Poolers"
+        parent="carpooling.root_menu"
+        action="carpool_action"
+        sequence="10"/>
+
+    <menuitem
+        id="carpooling_menu_find"
+        name="Find Carpools"
+        parent="carpooling.carpooling_menu"
+        action="carpool_action"
+        sequence="11"/> 
+
+    <menuitem
+        id="carpooling_menu_requests"
+        name="Carpools requests"
+        parent="carpooling.root_menu"
+        action="carpool_action"
+        sequence="12"/>
+
+    <menuitem
+        id="carpooling_journeys"
+        name="Journeys"
+        parent="carpooling.root_menu"
+        action="carpool_action"
+        sequence="13"/>
+
+    <menuitem
+        id="carpooling_adresses"
+        name="Adresses"
+        parent="carpooling.root_menu"
+        action="carpool_action"
+        sequence="14"/> 
+
+    <menuitem
+        id="nalios_help"
+        name="Help on nalios"
+        parent="carpooling.root_menu"
+        action="action_nalios_site"
+        sequence="15"/>                      
+
+</odoo>
