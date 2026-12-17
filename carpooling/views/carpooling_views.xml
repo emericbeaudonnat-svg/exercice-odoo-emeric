@@ -9,6 +9,14 @@
                 <group>
                     <field name="name" />
                     <field name="taken_seats" />
+                    <field name="company_currency" invisible="1" />
+                    <field name="amount_per_km" options="{'currency_field': 'company_currency'}" />
+                    <field name="km" />
+                    <field name="cost" />
+                    <field name="brand" />
+                    <field name="image" />
+                    <field name="car_id" />
+                    <field name="tag_ids" widget="many2many_tags" />
                 </group>
                 <notebook>
                     <page name="details" string="Détails">
@@ -19,6 +27,7 @@
                     </page>        
                     <page name="other_information" string="Autres informations">
                         <field name="note" />
+                        <field name="resume" />
                     </page>
                 </notebook>
             </form>

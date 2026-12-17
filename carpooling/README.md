@@ -1,25 +1,9 @@
-questions/pas clair:
-
-_ class Carpooling(models.Model): # models.Model ?
-_ quand j ajoute le champ "Taken Seat" il ne se met pas à jour dans odoo (module carpooling) Résolue j'ai restart odoo19 une deuxieme fois et mis a niveau le module
-_ Pourquoi je ne vois pas mon module sur la page d'acceuil odoo
-_ En appuyant sur le nuage (enregistrer) j'ai eu un message oups. The above server error caused the following client error:
-RPC_ERROR: Odoo Server Error
-    RPC_ERROR
-        at makeErrorFromResponse (http://localhost:8089/web/assets/deefbc5/web.assets_web.min.js:3198:165)
-        at XMLHttpRequest.<anonymous> (http://localhost:8089/web/assets/deefbc5/web.assets_web.min.js:3205:13)
-il fallait restart odoo19 & DB ...        
-_ Aprés avoir basculé le bloc <record> depuis carpooling_menus.xml vers carpooling_views.xml error odoo (ne trouve pas "carpool action"),dans __manifest__.py il fallait changer l'ordre 'data' basculer 'views/carpooling_menus.xml' en dessous de 'views/carpooling_views.xml' + faute de frappe (oubli du "s" à "states" dans carpooling.py).
-_ * **Erreur :** `View types not defined tree found in act_window action 571`.
-* **Cause :** Sur **Odoo 19**, le type de vue `tree` (utilisé dans les anciennes versions du tutoriel) n'existe plus et a été remplacé par `list`. L'action `Find Carpool` avait conservé `tree,form` en base de données.
-* **Correction :** Remplacement de `tree,form` par `list,form` dans `<field name="view_mode">` (fichier XML + fiche de l'action dans *Technique → Actions de fenêtre*).
-_<t t-name="kanban-box"> s'appel à présent         
 
 
-
-Notes:
+      Notes:
 
 _<field name="res_model">carpooling.carpooling</field> = nom du model dans models/capooling.py
+
 _Création du menu (icone) de l'application et ses sous-menus:
 <menuitem
         id="root_menu"       <!-- id unique à chaque menu pour éviter les écrasement
@@ -37,13 +21,6 @@ _Ajout icone sur le nouveau module:
         name="Carpooling"
         web_icon="carpooling,static/description/car-8316057_640.png"/>
 
-
-
-# Module Odoo 19 — Mémo de création (`carpooling`)
-
-Guide rapide pour recréer un module Odoo de zéro (modèle, droits d'accès, vues, menus et mise à jour Docker) adapté à **Odoo 19**.
-
----
 
 ## 1. Structure des fichiers
 
@@ -99,13 +76,6 @@ Charger les fichiers dans l'ordre **sécurité → vues/actions → menus** dans
 ],
 ```
 
-Mettre à niveau le module et recharger le navigateur (`Ctrl + F5`) :
-```bash
-docker exec odoo19 odoo --no-http -d kerbi_test -u carpooling --stop-after-init && docker restart odoo19
-```
-
----
-
 ## 3. Points d'attention Odoo 19 (vs anciens tutoriels)
 
 | Élément | Ancienne syntaxe (Odoo 16/17) | Syntaxe Odoo 19 |
@@ -114,84 +84,215 @@ docker exec odoo19 odoo --no-http -d kerbi_test -u carpooling --stop-after-init 
 | **Carte Kanban** | `<t t-name="kanban-box">` | **`<t t-name="card">`** dans **`<templates>`** (au pluriel) |
 | **Icône menu** | `web_icon="module,static/description/..."` | Séparateur **virgule `,`** obligatoire après le nom du module |
 
+______________________________________________________________________________________________
 
-<?xml version="1.0" encoding="utf-8"?> <!-- Déclaration standard du format XML et de l'encodage UTF-8 -->
-<odoo> <!-- Balise racine obligatoire pour tout fichier de données Odoo -->
+## Exemple de mise en page views.xml
 
-    <!-- ==================== 1. VUE FORMULAIRE (FORM) ==================== -->
-    <record id="carpooling_form_view" model="ir.ui.view"> <!-- Enregistre une nouvelle vue dans la table ir.ui.view -->
-        <field name="name">carpooling.carpooling.form</field> <!-- Nom technique interne de la vue -->
-        <field name="model">carpooling.carpooling</field> <!-- Modèle Python lié à cette vue -->
-        <field name="arch" type="xml"> <!-- Contient la structure visuelle de la vue au format XML -->
-            <form> <!-- Définit une vue de type formulaire (fiche détaillée) -->
-                <h1> Mon super form </h1> <!-- Titre HTML affiché en gros en haut du formulaire -->
-                <group> <!-- Conteneur qui aligne les champs en colonnes et affiche leur libellé (label) -->
-                    <field name="name" /> <!-- Affiche le champ 'name' avec son libellé -->
-                    <field name="taken_seats" /> <!-- Affiche le champ 'taken_seats' avec son libellé -->
+
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="carpooling_form_view" model="ir.ui.view">
+        <field name="name">carpooling.carpooling.form</field>
+        <field name="model">carpooling.carpooling</field>
+        <field name="arch" type="xml">
+            <form>
+                <h1> Mon super form </h1>
+                <group>
+                    <field name="name" />
+                    <field name="taken_seats" />
+                    <field name="company_currency" invisible="1" />
+                    <field name="amount_per_km" options="{'currency_field': 'company_currency'}" />
+                    <field name="image" />
+                    <field name="car_id" />
                 </group>
-                <notebook> <!-- Crée un système d'onglets en bas du formulaire -->
-                    <page name="details" string="Détails"> <!-- Premier onglet nommé "Détails" -->
+                <notebook>
+                    <page name="details" string="Détails">
                         <group>
-                            <field name="departure_time" /> <!-- Champ heure de départ (avec libellé grâce au <group>) -->
-                            <field name="departure_date" /> <!-- Champ date de départ (avec libellé grâce au <group>) -->
+                            <field name="departure_time" />
+                            <field name="departure_date" />
                         </group>
-                    </page>
-                    <page name="other_information" string="Autres informations"> <!-- Deuxième onglet nommé "Autres informations" -->
-                        <field name="note" /> <!-- Champ 'note' sans <group> : affiche la zone de texte seule sans libellé -->
+                    </page>        
+                    <page name="other_information" string="Autres informations">
+                        <field name="note" />
+                        <field name="resume" />
                     </page>
                 </notebook>
             </form>
         </field>
     </record>
-
-    <!-- ==================== 2. VUE LISTE (LIST) ==================== -->
-    <record id="carpooling_list_view" model="ir.ui.view"> <!-- Enregistre la vue liste (remplace <tree> sur Odoo 19) -->
-        <field name="name">carpooling.carpooling.list</field> <!-- Nom technique de la vue liste -->
+    
+    <record id="carpooling_list_view" model="ir.ui.view">
+        <field name="name">carpooling.carpooling.list</field>
         <field name="model">carpooling.carpooling</field>
         <field name="arch" type="xml">
-            <list> <!-- Définit un tableau en colonnes (une colonne par <field>) -->
-                <field name="name" /> <!-- Première colonne du tableau -->
-                <field name="taken_seats" /> <!-- Deuxième colonne du tableau -->
+            <list>
+                <field name="name" />
+                <field name="taken_seats" />           
             </list>
         </field>
     </record>
 
-    <!-- ==================== 3. VUE KANBAN (CARTES) ==================== -->
-    <record id="carpooling_view_kanban" model="ir.ui.view"> <!-- Enregistre la vue Kanban -->
-        <field name="name">carpooling.carpooling.kanban</field> <!-- Nom technique de la vue Kanban -->
+    <record id="carpooling_view_kanban" model="ir.ui.view">
+        <field name="name">carpooling.carpooling.kanban</field>
         <field name="model">carpooling.carpooling</field>
         <field name="arch" type="xml">
-            <kanban> <!-- Définit un affichage sous forme de cartes -->
-                <field name="name" /> <!-- Précharge la donnée 'name' pour pouvoir l'utiliser dans le template -->
-                <field name="taken_seats" /> <!-- Précharge la donnée 'taken_seats' -->
-                <templates> <!-- Conteneur obligatoire des modèles de rendu QWeb -->
-                    <t t-name="card"> <!-- Modèle principal d'une carte Kanban (obligatoire sur Odoo 19) -->
-                        <div t-attf-class="oe_kanban_global_click"> <!-- Rend toute la carte cliquable pour ouvrir la fiche -->
-                            <div class="oe_kanban_content"> <!-- Conteneur interne avec les marges standard d'une carte -->
-                                <div> <!-- Bloc HTML pour la première ligne de la carte -->
-                                    <strong class="o_kanban_record_title"><span><field name="name"/></span></strong> <!-- Titre en gras de la carte -->
+            <kanban>
+                <field name="name" />
+                <field name="taken_seats" />
+                <templates>
+                    <t t-name="card">
+                        <div t-attf-class="oe_kanban_global_click">
+                            <div class="oe_kanban_content">
+                                <div>
+                                    <strong class="o_kanban_record_title"><span><field name="name"/></span></strong>
                                 </div>
-                                <div> <!-- Bloc HTML pour la deuxième ligne de la carte -->
-                                    <span class="text-muted o_kanban_record_subtitle"><field name="taken_seats"/></span> <!-- Sous-titre en gris atténué -->
+                                <div>
+                                    <span class="text-muted o_kanban_record_subtitle"><field name="taken_seats"/></span>
                                 </div>
                             </div>
                         </div>
                     </t>
                 </templates>
+                           
             </kanban>
         </field>
     </record>
 
-    <!-- ==================== 4. ACTION DE FENÊTRE ==================== -->
-    <record id="carpool_action" model="ir.actions.act_window"> <!-- Définit l'action déclenchée lorsqu'on clique sur le menu -->
-        <field name="name">Find Carpool</field> <!-- Titre affiché en haut de la fenêtre dans Odoo -->
-        <field name="res_model">carpooling.carpooling</field> <!-- Modèle dont les enregistrements doivent être chargés -->
-        <field name="view_mode">list,form,kanban</field> <!-- Modes d'affichage autorisés et leur ordre (liste par défaut) -->
-        <field name="help" type="html"> <!-- Message d'aide affiché quand la base ne contient encore aucun trajet -->
-            <p class="o_view_nocontent_smiling_face"> <!-- Affiche l'illustration avec le visage souriant d'Odoo -->
-                Create new asset model <!-- Texte d'invitation à créer le premier enregistrement -->
-            </p>
+
+
+    <record id="carpool_action" model="ir.actions.act_window">   <!-- ajout d'une vue style kanban -->
+        <field name="name">Find Carpool</field>
+        <field name="res_model">carpooling.carpooling</field>
+        <field name="view_mode">list,form,kanban</field>
+        <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create new asset model
+                </p>
         </field>
     </record>
 
-</odoo> <!-- Fermeture obligatoire de la balise racine Odoo -->
+    <record model="ir.actions.act_url" id="action_nalios_site">   <!-- commande action pour inserer un lien url -->
+            <field name="name">Nalios</field>
+            <field name="url">http://www.nalios.com/</field>
+    </record>
+
+    <record model="ir.actions.server" id="action_increment_departure_time">   <!-- commande action pour pouvoir rajouter une heure -->
+            <field name="name">Add 1 hour for departure</field>
+            <field name="model_id" ref="model_carpooling_carpooling" />
+            <field name="binding_model_id" ref="model_carpooling_carpooling" />
+            <field name="state">code</field>
+            <field name="code">
+if records:
+    records.increment_departure_time()
+            </field>
+    </record>                            
+</odoo>
+
+
+## Mémo : Ajouter un nouveau modèle relationnel (`car.car`, `tag.tag`, etc.)
+
+Lorsqu'on crée un nouveau fichier de modèle dans `models/` (comme `car_car.py` pour un champ `Many2one`), trois étapes obligatoires ne sont pas montrées dans la vidéo :
+
+1. **Importer le fichier dans `models/__init__.py` :**
+   ```python
+   from . import carpooling
+   from . import car_car
+   ```
+   *Pourquoi :* Sans cet import, Python ignore le fichier `car_car.py`, Odoo ne crée pas la table `car_car` en base de données et le module plante en `Internal Server Error (500)` dès qu'un champ pointe vers ce modèle.
+
+2. **Ajouter les droits d'accès dans `security/ir.model.access.csv` :**
+   ```csv
+   id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+   carpooling.access_carpooling_carpooling,access_carpooling_carpooling,carpooling.model_carpooling_carpooling,base.group_user,1,1,1,1
+   access_car_car,access_car_car,model_car_car,base.group_user,1,1,1,1
+   ```
+   *Pourquoi :* Tout nouveau modèle créé dans Odoo est verrouillé par défaut. Sans sa ligne dédiée (`model_car_car`), il est impossible d'afficher ou de créer des enregistrements dans la liste déroulante `Many2one`.
+   *Attention :* Garder **une seule ligne d'en-tête** tout en haut du fichier CSV et aucune ligne vide entre les règles.
+
+3. **Sauvegarder (`Ctrl + K` puis `S`) et redémarrer Odoo :**
+   ```bash
+   docker exec odoo19 odoo --no-http -d kerbi_test -u carpooling --stop-after-init && docker restart odoo19
+   ```
+   *Pourquoi :* Toute modification ou création d'un fichier Python (`.py`) nécessite un redémarrage complet du conteneur Docker pour être chargée en mémoire, suivi d'un `Ctrl + F5` dans le navigateur.
+
+## Mémo Odoo 19 — Champs avancés et relationnels (`#11`)
+
+Résumé de la vidéo **Odoo Tuto Développement #11 : Champs avancés** (http://www.youtube.com/watch?v=C_ZWx1gAAts) pour savoir déclarer et afficher chaque type de champ avancé dans un module Odoo 19.
+
+---
+
+### 1. Champs utilitaires (Monétaire, HTML, Image)
+
+* **Monétaire (`fields.Monetary`) :** fonctionne comme un `Float`, mais affiche la devise. Nécessite un champ `Many2one` vers `res.currency` (invisible dans la vue).
+  ```python
+  company_currency = fields.Many2one('res.currency', string="Currency", compute="_compute_company_currency")
+  amount_per_km = fields.Monetary(string="Amount per km", currency_field="company_currency")
+
+  def _compute_company_currency(self):
+      for rec in self:
+          rec.company_currency = self.env.company.currency_id.id
+  ```
+  ```xml
+  <field name="company_currency" invisible="1"/>
+  <field name="amount_per_km" options="{'currency_field': 'company_currency'}"/>
+  ```
+
+* **HTML (`fields.Html`) :** texte enrichi avec éditeur intégré (titres, tableaux, mise en forme).
+  ```python
+  resume = fields.Html(string="Resume")
+  ```
+
+* **Binaire / Image (`fields.Binary`) :** permet d'envoyer un fichier (PDF, PNG, JPEG). Ajouter `widget="image"` dans le XML pour afficher l'aperçu photo au lieu du bouton de téléchargement.
+  ```python
+  image = fields.Binary(string="Image")
+  ```
+  ```xml
+  <field name="image" widget="image"/>
+  ```
+
+---
+
+### 2. Champs relationnels (à partir de `[00:05:00]`)
+
+| Champ | Usage concret | Syntaxe Python | Particularité |
+| :--- | :--- | :--- | :--- |
+| **`Many2one`** | 1 trajet → 1 voiture (`car.car`) | `car_id = fields.Many2one('car.car', string="Car")` | Liste déroulante vers un autre modèle. |
+| **`One2many`** | 1 voiture → plusieurs trajets | `carpooling_ids = fields.One2many('carpooling.carpooling', 'car_id', string="Carpoolings")` | **Exige** le `Many2one` inverse (`car_id`) sur l'autre modèle. |
+| **`Many2many`** | Plusieurs trajets ↔ plusieurs tags | `tag_ids = fields.Many2many('tag.tag', string="Tags")` | Un même tag peut être partagé entre plusieurs trajets. |
+
+* **Astuce vue XML pour `Many2many` :** ajouter le widget `many2many_tags` pour afficher de vraies étiquettes cliquables plutôt qu'un tableau :
+  ```xml
+  <field name="tag_ids" widget="many2many_tags"/>
+  ```
+* **Rappel obligatoire :** pour chaque nouveau modèle créé (`car.car`, `tag.tag`), penser à l'importer dans `models/__init__.py` et à lui donner des droits d'accès dans `security/ir.model.access.csv` avant de redémarrer Docker.
+
+---
+
+### 3. Champs calculés (`compute`) et liés (`related`)
+
+* **Champ calculé (`compute`) :** valeur calculée automatiquement par une méthode Python (non modifiable par l'utilisateur). **Toujours boucler avec `for rec in self:`** pour éviter les erreurs sur plusieurs enregistrements.
+  ```python
+  kilometers = fields.Float(string="Kilometers")
+  cost = fields.Monetary(string="Cost", currency_field="company_currency", compute="_compute_cost")
+
+  def _compute_cost(self):
+      for rec in self:
+          rec.cost = rec.amount_per_km * rec.kilometers
+  ```
+
+* **Champ lié (`related`) :** affiche directement un champ provenant d'un autre modèle via un `Many2one` (ex. afficher la marque de la voiture sur le trajet).
+  ```python
+  # Dans carpooling.carpooling (si car.car possède un champ 'brand')
+  brand = fields.Char(string="Brand", related="car_id.brand")
+  ```
+  * *En lecture seule par défaut.* Si on ajoute `readonly=False`, modifier le champ sur le trajet modifiera aussi la fiche de la voiture d'origine.
+
+---
+
+### 4. Commandes de mise à jour (Docker / Odoo 19)
+
+Après toute modification dans un fichier Python (`.py`) :
+```bash
+docker exec odoo19 odoo --no-http -d kerbi_test -u carpooling --stop-after-init && docker restart odoo19
+```
+Puis recharger le navigateur avec `Ctrl + F5`.

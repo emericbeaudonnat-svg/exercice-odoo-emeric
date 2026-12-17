@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-from odoo import models, fields
+from odoo import models, fields, api
 
 class Carpooling(models.Model):
     _name = 'carpooling.carpooling'
@@ -16,6 +16,25 @@ class Carpooling(models.Model):
                            ('available', "Has seats available"),
                            ('full', "Full")]
     state = fields.Selection(selection=states, default='new')
+    company_currency = fields.Many2one('res.currency', string="Currency", compute="_compute_company_currency")
+    amount_per_km = fields.Monetary(string="Amount per km", currency_field="company_currency")
+    resume = fields.Html(string="Resume")
+    image = fields.Binary(string="Image")
+    car_id = fields.Many2one('car.car', string="Car")
+    brand = fields.Char(string="Marque", related="car_id.brand", readonly=False)
+    tag_ids = fields.Many2many('tag.tag', string="Tags")
+    km = fields.Float(string="KM")
+
+    cost = fields.Monetary(string="Cost", currency_field="company_currency", compute="_compute_cost")
+
+    @api.depends('km', 'amount_per_km')
+    def _compute_cost(self):
+        for rec in self:
+            rec.cost = rec.amount_per_km * rec.km
+
+    def _compute_company_currency(self):
+        for rec in self:
+            rec.company_currency = self.env.company.currency_id.id
 
     def increment_departure_time(self):   # fonction pour pouvoir ajouter une heure de plus
         for rec in self:
