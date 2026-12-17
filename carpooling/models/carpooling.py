@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 
 from odoo import models, fields, api
+from odoo.exceptions import ValidationError
 
 class Carpooling(models.Model):
     _name = 'carpooling.carpooling'
@@ -26,6 +27,19 @@ class Carpooling(models.Model):
     km = fields.Float(string="KM")
 
     cost = fields.Monetary(string="Cost", currency_field="company_currency", compute="_compute_cost")
+
+    @api.onechange('car_id')
+    def onchange_car_id(self):
+        cars = self.env['car.car'].search([])
+        print(cars)
+        for car in cars:
+            print(car.name)
+
+    @api.depends('km')
+    def _check_km(self):
+        for rec in self:
+            if rec.km < 0:
+                raise ValidationError('You cannot add negative km')
 
     @api.depends('km', 'amount_per_km')
     def _compute_cost(self):

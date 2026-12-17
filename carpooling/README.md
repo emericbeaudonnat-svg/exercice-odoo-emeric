@@ -296,3 +296,74 @@ Après toute modification dans un fichier Python (`.py`) :
 docker exec odoo19 odoo --no-http -d kerbi_test -u carpooling --stop-after-init && docker restart odoo19
 ```
 Puis recharger le navigateur avec `Ctrl + F5`.
+
+## Mémo Architecture — Dépendances entre fichiers & Rôle des commandes
+
+Ce guide résume **quel fichier dépend de quel autre** et **quelle commande lancer** selon ce que tu viens de modifier dans `addons/carpooling/`.
+
+---
+
+### 1. Si je modifie X, que dois-je mettre à jour ailleurs ?
+
+| Ce que je fais / modifie | Fichiers impactés à mettre à jour | Action obligatoire ensuite |
+| :--- | :--- | :--- |
+| **Créer un nouveau fichier modèle** (ex. `models/tag_tag.py`) | 1. `models/__init__.py` → ajouter `from . import tag_tag`<br>2. `security/ir.model.access.csv` → ajouter les droits `access_tag_tag` (`model_tag_tag`) | Mettre à jour `-u carpooling` + `docker restart odoo19` + `Ctrl + F5` |
+| **Ajouter ou renommer un champ dans un `.py`** (ex. `tag_ids`, `resume`) | `views/carpooling_views.xml` → utiliser le **même nom exact** (sensible à la casse) | Mettre à jour `-u carpooling` + `docker restart odoo19` + `Ctrl + F5` |
+| **Ajouter un `One2many` sur le modèle B** (ex. `car.car`) | Le modèle A (`carpooling.py`) doit obligatoirement avoir le **`Many2one` inverse** (`car_id`) | Mettre à jour `-u carpooling` + `docker restart odoo19` |
+| **Créer un nouveau fichier XML de vue ou de menu** | `__manifest__.py` → ajouter le chemin dans la liste `'data': [...]` | Mettre à jour `-u carpooling` + `docker restart odoo19` |
+| **Modifier uniquement un fichier XML** (vue, widget, libellé, icône) | Aucun autre fichier (sauf si tu appelles un nouveau champ absent du `.py`) | Mettre à jour `-u carpooling` + `Ctrl + F5` |
+| **Modifier `security/ir.model.access.csv`** | Vérifier qu'il n'y a **qu'un seul en-tête** en ligne 1 et que le modèle existe bien dans `models/` | Mettre à jour `-u carpooling` + `docker restart odoo19` |
+| **Modifier `__manifest__.py`** | Vérifier la syntaxe (virgules, guillemets, ordre de chargement dans `'data'`) | Mettre à jour `-u carpooling` + `docker restart odoo19` |
+
+> **Règle d'or d'Odoo :** le code **Python (`.py`)** définit la structure en base de données. Le **XML** et le **CSV** s'appuient dessus. Si un nom diffère d'une majuscule (`Resume` vs `resume`, `one2many` vs `One2many`), le module plante au chargement.
+
+---
+
+### 2. Rôle de chaque fichier clé du module
+
+* `__init__.py` *(racine du module)* : point d'entrée du module, importe le dossier `models` (`from . import models`).
+* `__manifest__.py` : carte d'identité du module (nom, version, dépendances `'depends'`, et liste des fichiers XML/CSV à charger dans `'data'`).
+* `models/__init__.py` : liste tous les fichiers Python du dossier `models/` qu'Odoo doit charger au démarrage.
+* `models/*.py` : déclarent les tables PostgreSQL (`_name`), leurs colonnes (`fields.*`) et leur logique métier (méthodes `def`).
+* `security/ir.model.access.csv` : ouvre les droits (`read`, `write`, `create`, `unlink`) sur chaque modèle. Sans ligne ici, un nouveau modèle est inaccessible.
+* `views/carpooling_views.xml` : définit l'affichage des données (`<form>`, `<list>`, `<kanban>`) et les actions (`ir.actions.act_window`).
+* `views/carpooling_menus.xml` : crée les menus et sous-menus dans la barre Odoo et les relie aux actions XML.
+* `docker-compose.yml` *(à la racine `git-odoo-docker/`)* : décrit les conteneurs (`odoo19` et `pg15_shared`), leurs ports (`8089`), volumes et réseau Docker.
+
+---
+
+### 3. Rôle des commandes (Docker, Odoo et Git)
+
+#### Docker & Odoo *(à lancer depuis `~/projet/git-odoo-docker`)*
+* **`docker compose up -d`**
+  Démarre en arrière-plan (`-d`) les conteneurs `odoo19` et `pg15_shared` définis dans `docker-compose.yml`.
+* **`docker restart odoo19`**
+  Redémarre uniquement le serveur Odoo pour recharger les fichiers Python (`.py`) modifiés en mémoire. *(Ne suffit pas à créer de nouvelles tables ou mettre à jour le XML.)*
+* **`docker exec odoo19 odoo --no-http --db_host=pg15_shared --db_port=5432 --db_user=odoo --db_password=odoo -d kerbi_test -u carpooling --stop-after-init && docker restart odoo19`**
+  La commande complète à retenir. Décomposition :
+  * `docker exec odoo19 odoo` : exécute Odoo à l'intérieur du conteneur.
+  * `--no-http` : évite un conflit sur le port `8089` pendant qu'Odoo tourne déjà.
+  * `--db_host=pg15_shared --db_port=5432 --db_user=odoo --db_password=odoo` : indique comment joindre le conteneur PostgreSQL.
+  * `-d kerbi_test` : cible la base de données `kerbi_test`.
+  * `-u carpooling` : met à jour le module (tables SQL, fichiers XML et CSV).
+  * `--stop-after-init` : arrête cette commande temporaire dès que la mise à jour est finie.
+  * `&& docker restart odoo19` : si la mise à jour réussit, redémarre le vrai serveur Odoo pour prendre en compte les changements.
+* **`docker logs odoo19 --tail 40`**
+  Affiche les 40 dernières lignes du journal d'Odoo pour repérer l'erreur exacte (ex. `AttributeError`, `ParseError`, `KeyError`) en cas de page blanche ou d'erreur `500` / `ERR_TOO_MANY_REDIRECTS`.
+
+#### Git *(à lancer obligatoirement depuis `~/projet/git-odoo-docker/addons`)*
+* **`cd addons`** : entre dans le dossier où se trouve le fichier caché `.git` (sinon Git renvoie `not a git repository`).
+* **`git branch`** : vérifie sur quelle branche tu travailles (ex. `feature/carpooling`).
+* **`git status`** : montre quels fichiers sont modifiés, ajoutés ou non suivis avant de sauvegarder.
+* **`git add .`** : prépare tous les fichiers modifiés dans la zone d'attente (staging).
+* **`git commit -m "message"`** : enregistre localement un point de sauvegarde nommé.
+* **`git push`** : envoie tes commits sur GitHub sur la branche active.
+
+---
+
+### 4. Ordre réflexe quand quelque chose plante
+
+1. **Enregistrer tous les fichiers** dans VS Code (`Ctrl + K` puis `S`).
+2. **Lancer la commande de mise à jour complète** (`docker exec ... -u carpooling ... && docker restart odoo19`).
+3. **Lire la dernière erreur** dans le terminal (souvent le nom exact du champ ou la ligne fautive).
+4. **Recharger le navigateur** avec `Ctrl + F5` (ou tester en navigation privée en cas de boucle de cookies).
